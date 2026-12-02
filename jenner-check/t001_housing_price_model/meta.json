@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_housing_price_model",
+  "source_file": "SAS Code.sas",
+  "source_blob_sha": "963d43cb0a92e64f2e28310cc9f6bea3aeef5bd8",
+  "source_commit": "f65b8ff4c66ef38e3d40605794752af97a78a082",
+  "notes": "Data prep, outlier trimming, exploratory plots and the 80/20 split from SAS Code.sas (everything before the PROC REG models); PROC IMPORT of the xlsx replaced by an inline mock DATA step of 90 rows with the same column names."
+}

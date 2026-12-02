@@ -1,0 +1,486 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          *-------------------------------*
+5          |BAN210 - Predictive Analysis   |
+6          |Work done by Thi Diem Huong Le |
+7          |House Price Dataset            |
+8          |Date 10th Dec 2022             |
+9          *-------------------------------*;
+10
+11         /*DATA UPLOADING------------------------------------------------------------------------------*/
+12         /*Import dataset into Sas---------------------------------------------------------------------*/
+13         data HousePrice;
+14         infile datalines;
+15         length House_Style $ 8 House_Style2 $ 8 Heating_QC $ 3 Central_Air $ 1 Garage_Type_2 $ 8 Foundation_2 $ 8 Masonry_Veneer $ 1 Lot_Shape_2 $ 9;
+16         input PID SalePrice Lot_Area Overall_Qual Overall_Cond Year_Built Gr_Liv_Area Bedroom_AbvGr Fireplaces Garage_Area Mo_Sold Yr_Sold Basement_Area Full_Bathroom Half_Bathroom Total_Bathroom Deck_Porch_Area Age_Sold Season_Sold Overall_Qual2 Overall_Cond2 Log_Price Bonus House_Style $ House_Style2 $ Heating_QC $ Central_Air $ Garage_Type_2 $ Foundation_2 $ Masonry_Veneer $ Lot_Shape_2 $;
+17         score = .;
+18         if Garage_Type_2="." then Garage_Type_2="";
+19         if Masonry_Veneer="." then Masonry_Veneer="";
+20         if Lot_Shape_2="." then Lot_Shape_2="";
+21         datalines;
+112        ;
+113        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+NOTE: Processing inline DATALINES (90 lines)
+
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 32 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+114
+115
+116        /*First 5lines of our dataset-----------------------------------------------------------------*/
+117        proc print data=HousePrice (obs=5);
+118        run;
+NOTE: PROC PRINT data=WORK.HOUSEPRICE
+
+NOTE: PROC PRINT completed: 5 observations printed, 32 variables
+
+NOTE: There were 5 observations read from the data set WORK.HOUSEPRICE.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+119
+120        /*Total number of numeric variables-----------------------------------------------------------*/
+121        proc means data=HousePrice;
+122           var _NUMERIC_;
+123        run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+124
+125        /*Total number of categorical variables-------------------------------------------------------*/
+126        proc freq data=HousePrice;
+127           tables _CHARACTER_;
+128        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+129
+130        /*DATA CLEANING/PREPARATION AND FEATURE ENGINEERING-------------------------------------------*/
+131        /*We deal with numeric variables--------------------------------------------------------------*/
+132        /*Check correlation between numeric variable with target variable-----------------------------*/
+133        proc corr data=HousePrice ;
+134        var
+135        SalePrice
+136        Lot_Area
+137        Overall_Qual
+138        Overall_Cond
+139        Year_Built
+140        Gr_Liv_Area
+141        Bedroom_AbvGr
+142        Fireplaces
+143        Garage_Area
+144        Mo_Sold
+145        Yr_Sold
+146        Basement_Area
+147        Full_Bathroom
+148        Half_Bathroom
+149        Total_Bathroom
+150        Deck_Porch_Area
+151        Age_Sold
+152        Season_Sold
+153        Overall_Qual2
+154        Overall_Cond2
+155        Log_Price
+156        Bonus;
+157        run;
+NOTE: PROC CORR data=WORK.HOUSEPRICE
+
+158        /*=> Based on this table, we will select 11 num variable as having >50% coefficient-----------*/
+159
+160        /*Next, we deal with categorical variables----------------------------------------------------*/
+161        /*Dummy coding for categorical variables - I select House_style2 for this part----------------*/;
+162        /*Use proc freq to check the frequency*/
+163        proc freq data=HousePrice;
+164        table House_Style2;
+165        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+166        /*Create dummy coding for all categories of House_Style2*/
+167        data HousePrice;
+168        set HousePrice;
+169        If House_Style2 = "1Story" then House_Style2_1 = 1; else House_Style2_1 = 0;
+170        If House_Style2 = "1.5Fin" then House_Style2_2 = 2; else House_Style2_2 = 0;
+171        If House_Style2 = "2Story" then House_Style2_3 = 3; else House_Style2_3 = 0;
+172        If House_Style2 = "SFoyer" then House_Style2_4 = 4; else House_Style2_4 = 0;
+173        If House_Style2 = "SLvl" then House_Style2_5 = 5; else House_Style2_5 = 0;
+174        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 37 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+175
+176        /*Next is to deal with missing values---------------------------------------------------------*/
+177        proc means data=HousePrice  n nmiss ; /*numeric var*/
+178        run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+179        /*=> no missing value for all numeric variables*/
+180
+181        proc freq data=HousePrice; /*categorical var*/
+182        table House_Style2 Heating_QC Central_Air Garage_Type_2 Foundation_2 Masonry_Veneer Lot_Shape_2
+183        Bonus	score;
+184        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+185        /*=> for any missing or NA values for categorical variables, we replace them by mode. It does not
+186        make sense to replace them with median or mean for categorical variables*/
+187        /*Replace NA and missing values by mode for the following variables*/
+188        data HousePrice;
+189        set HousePrice;
+190        if Garage_Type_2="NA" then Garage_Type_2="Attached";
+191        if Garage_Type_2="" then Garage_Type_2="Attached";
+192        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 37 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+193
+194        proc freq data=HousePrice;/*check to see if NA and missing variables are replaced*/
+195        table Garage_Type_2;
+196        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+197
+198        data HousePrice;
+199        set HousePrice;
+200        if Masonry_Veneer="" then Masonry_Veneer="N";
+201        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 37 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+202
+203        proc freq data=HousePrice;/*check to see if NA and missing variables are replaced*/
+204        table Masonry_Veneer;
+205        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+206
+207        data HousePrice;
+208        set HousePrice;
+209        if Lot_Shape_2="" then Lot_Shape_2="Regular";
+210        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 37 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+211
+212        proc freq data=HousePrice;/*check to see if NA and missing variables are replaced*/
+213        table Lot_Shape_2;
+214        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+215
+216        /*Next we drop PID column as it is just ID number - not adding any info; we drop House_style
+217        column as it is included in simpler manner in column House_Style2; we drop score as it does
+218        not contain any values; we drop log_Price as we dont wish to release values of variables
+219        that we are trying to predict*/
+220
+221        data HousePrice;
+222        set HousePrice (drop = PID House_Style score Log_Price);
+223        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 33 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+224
+225        /*Numeric variables - Removing outliers-----------------------------------------------------*/
+226        title "Box plot of year built";
+227        proc sgplot data = HousePrice;
+228        vbox Year_Built;
+229        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot.svg
+230
+231        title "Box plot of living area";
+232        proc sgplot data = HousePrice;
+233        vbox Gr_Liv_Area;
+234        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot1.svg
+235
+236        title "Box plot of grarage area";
+237        proc sgplot data = HousePrice;
+238        vbox Garage_Area;
+239        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot2.svg
+240
+241        /*=> possible outliers*/
+242        proc means data = HousePrice noprint;
+243           var Year_Built;
+244           output out=houseQ
+245                  Q1=
+246                  Q3=
+247                  QRange= / autoname;
+248        run;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.HOUSEQ has 1 observations and 5 variables.
+NOTE: PROC MEANS statement used.
+249
+250        data HousePrice;
+251           set HousePrice;
+252           if _n_ = 1 then set houseQ;
+253           if Year_Built le Year_Built_Q1 - 1.5*Year_Built_QRange and not missing(Year_Built) or
+254              Year_Built ge Year_Built_Q3 + 1.5*Year_Built_QRange then
+255              outlier = 'x';
+256        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: There were 1 observations read from the data set WORK.HOUSEQ.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 39 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+257
+258        proc freq data=HousePrice;
+259        table outlier;
+260        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+261
+262        data HousePrice;
+263        set HousePrice;
+264        if outlier ne 'x';
+265        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 39 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+266
+267        proc means data = HousePrice noprint;
+268           var Gr_Liv_Area;
+269           output out=houseQ
+270                  Q1=
+271                  Q3=
+272                  QRange= / autoname;
+273        run;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.HOUSEQ has 1 observations and 5 variables.
+NOTE: PROC MEANS statement used.
+274
+275        data HousePrice;
+276           set HousePrice;
+277           if _n_ = 1 then set houseQ;
+278           if Gr_Liv_Area le Gr_Liv_Area_Q1 - 1.5*Gr_Liv_Area_QRange and not missing(Gr_Liv_Area) or
+279             Gr_Liv_Area ge Gr_Liv_Area_Q3 + 1.5*Gr_Liv_Area_QRange then
+280              outlier = 'x';
+281        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: There were 1 observations read from the data set WORK.HOUSEQ.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 42 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+282
+283        proc freq data=HousePrice;
+284        table outlier;
+285        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+286
+287        data HousePrice;
+288        set HousePrice;
+289        if outlier ne 'x';
+290        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 42 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+291
+292        proc means data = HousePrice noprint;
+293           var Garage_Area;
+294           output out=houseQ
+295                  Q1=
+296                  Q3=
+297                  QRange= / autoname;
+298        run;
+NOTE: PROC MEANS
+NOTE: Output dataset WORK.HOUSEQ has 1 observations and 5 variables.
+NOTE: PROC MEANS statement used.
+299
+300        data HousePrice;
+301           set HousePrice;
+302           if _n_ = 1 then set houseQ;
+303           if Garage_Area le Garage_Area_Q1 - 1.5*Garage_Area_QRange and not missing(Garage_Area) or
+304             Garage_Area ge Garage_Area_Q3 + 1.5*Garage_Area_QRange then
+305              outlier = 'x';
+306        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: There were 1 observations read from the data set WORK.HOUSEQ.
+NOTE: The data set WORK.HOUSEPRICE has 90 observations and 45 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+307
+308        proc freq data=HousePrice;
+309        table outlier;
+310        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+311
+312        data HousePrice;
+313        set HousePrice;
+314        if outlier ne 'x';
+315        run;
+NOTE: DATA WORK.HOUSEPRICE
+
+
+NOTE: There were 90 observations read from the data set WORK.HOUSEPRICE.
+NOTE: The data set WORK.HOUSEPRICE has 83 observations and 45 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+316
+317        /*EXPLORATORY DATA-------------------------------------------------------------------------*/
+318        proc sgplot data=HousePrice;
+319        scatter x=Overall_Qual y=SalePrice;
+320        ellipse x=Overall_Qual y=SalePrice;
+321        reg x=Overall_Qual y=SalePrice/cli clm;
+322        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot3.svg
+323
+324        proc sgplot data=HousePrice;
+325        scatter x=Year_Built y=SalePrice;
+326        ellipse x=Year_Built y=SalePrice;
+327        reg x=Year_Built y=SalePrice/cli clm;
+328        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot4.svg
+329
+330        proc sgplot data=HousePrice;
+331        scatter x=Gr_Liv_Area y=SalePrice;
+332        ellipse x=Gr_Liv_Area y=SalePrice;
+333        reg x=Gr_Liv_Area y=SalePrice/cli clm;
+334        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot5.svg
+335
+336        proc sgplot data=HousePrice;
+337        scatter x=Garage_Area y=SalePrice;
+338        ellipse x=Garage_Area y=SalePrice;
+339        reg x=Garage_Area y=SalePrice/cli clm;
+340        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot6.svg
+341
+342        proc sgplot data=HousePrice;
+343        scatter x=Basement_Area y=SalePrice;
+344        ellipse x=Basement_Area y=SalePrice;
+345        reg x=Basement_Area y=SalePrice/cli clm;
+346        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot7.svg
+347
+348        proc sgplot data=HousePrice;
+349        scatter x=Full_Bathroom y=SalePrice;
+350        ellipse x=Full_Bathroom y=SalePrice;
+351        reg x=Full_Bathroom y=SalePrice/cli clm;
+352        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot8.svg
+353
+354        proc sgplot data=HousePrice;
+355        scatter x=Total_Bathroom y=SalePrice;
+356        ellipse x=Total_Bathroom y=SalePrice;
+357        reg x=Total_Bathroom y=SalePrice/cli clm;
+358        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot9.svg
+359
+360        proc sgplot data=HousePrice;
+361        scatter x=Age_Sold y=SalePrice;
+362        ellipse x=Age_Sold y=SalePrice;
+363        reg x=Age_Sold y=SalePrice/cli clm;
+364        run;
+NOTE: PROC SGPLOT data=WORK.HOUSEPRICE
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot10.svg
+365
+366        /*DATA SPLIT-------------------------------------------------------------------------------*/
+367        data temp;
+368        set HousePrice;
+369        n=ranuni(100);
+370        run;
+NOTE: DATA WORK.TEMP
+
+
+NOTE: There were 83 observations read from the data set WORK.HOUSEPRICE.
+NOTE: The data set WORK.TEMP has 83 observations and 46 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+371
+372        proc sort data=temp; by n;
+373        run;
+NOTE: PROC SORT data=WORK.TEMP
+
+NOTE: There were 83 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TEMP has 83 observations and 46 variables.
+NOTE: PROC SORT statement used.
+374
+375        data training testing;
+376        set temp nobs=nobs;
+377        if _n_<=.8*nobs then output training;
+378        else output testing;
+379        run;
+NOTE: DATA WORK.TRAINING WORK.TESTING
+
+NOTE: Multi-output DATA step splits stream into: training testing
+
+NOTE: There were 83 observations read from the data set WORK.TEMP.
+NOTE: The data set WORK.TRAINING has 66 observations and 46 variables.
+NOTE: The data set WORK.TESTING has 17 observations and 46 variables.
+NOTE: DATA elapsed:
+  wall  0.01 seconds
+  cpu   0.01 seconds
