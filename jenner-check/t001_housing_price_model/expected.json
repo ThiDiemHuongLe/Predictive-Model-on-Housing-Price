@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-02T05:24:45.456085Z",
+  "_captured_run_id": "r_f8062f73bf0a4d20b9a2c9969fa187ce",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.TRAINING has 66 observations and 46 variables.",
+    "NOTE: The data set WORK.TESTING has 17 observations and 46 variables.",
+    "NOTE: PROC SORT statement used."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
